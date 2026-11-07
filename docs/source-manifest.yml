@@ -1,0 +1,89 @@
+schemaVersion: 1
+sources:
+  - id: tanzil-quran-uthmani
+    name: Tanzil Quran Text
+    edition: Uthmani
+    release: "1.1"
+    sourceUrl: https://tanzil.net/download/
+    downloadUrl: https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&marks=true&sajdah=true&tatweel=true&agree=true
+    license: Creative Commons Attribution 3.0
+    usageRequirements:
+      - distribute only verbatim text
+      - do not change the text
+      - attribute the Tanzil Project
+      - link to https://tanzil.net/
+    retrievedAt: "2026-11-24"
+    artifact: data/fixtures/quran/al-fatiha.json
+    sha256: ea9b3a9f455df1394b51ccb9ac2ec1e4a213bd4da8faca21b7ffe24c76f7f032
+    status: pending-independent-review
+
+  - id: king-fahd-madinah-mushaf
+    name: King Fahd Glorious Quran Printing Complex digital Mushaf resources
+    sourceUrl: https://qurancomplex.gov.sa/
+    usageRequirements:
+      - obtain written permission for the selected text, font, page layout, and audio assets
+      - retain the edition and rights record with every imported artifact
+    status: research-only
+
+  - id: tajweedformer-v4
+    name: Quran-Lab TajweedFormer V4
+    sourceUrl: https://huggingface.co/Quran-Lab/tajweedformer-v4
+    license: Quran-Lab NPL-1.3
+    usageRequirements:
+      - use only through the Quran Lab SDK; do not extract, convert, bundle, or re-host model files
+      - do not charge for the model, access, or any feature it powers
+      - do not use model outputs to train, fine-tune, or distill another model
+      - do not use outputs to benchmark a MueenApp-controlled model without written permission
+      - hosted use requires Quran Lab's written approval
+      - review revocation, output-deletion, retention, SDK telemetry, model-download, network/lease, and privacy behavior
+      - current Flutter SDK requires Flutter 3.44+ and Android API 26+
+      - verify the Flutter package's own license metadata separately from model terms
+      - do not present model output as an authoritative religious ruling
+    status: research-only
+
+  - id: quran-muaalem-v3-2
+    name: Quran Muaalem v3.2
+    sourceUrl: https://huggingface.co/obadx/muaalem-model-v3_2
+    license: QML-1.0; review additional product conditions
+    usageRequirements:
+      - display the mandatory AI advisory in the required languages and locations
+      - do not include advertisements in the covered product
+      - if charging users, provide the required free-access paths
+      - comply with the license's Sharia condition
+      - verify exact model artifact, dataset provenance, and redistribution rights
+      - do not assume the paper license applies to model weights or audio
+      - do not present model output as an authoritative religious ruling
+    status: research-only
+
+  - id: quran-muaalem-annotated-v3
+    name: Quran Muaalem annotated dataset v3
+    sourceUrl: https://huggingface.co/datasets/obadx/muaalem-annotated-v3
+    license: not confirmed
+    usageRequirements:
+      - obtain explicit dataset/audio license and provenance before access or use
+      - do not assume the paper or model license grants dataset rights
+    status: research-only
+
+  - id: openai-whisper-base-q5-1
+    name: OpenAI Whisper multilingual Base Q5_1 converted to GGML
+    sourceUrl: https://huggingface.co/ggerganov/whisper.cpp
+    downloadUrl: https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base-q5_1.bin
+    license: MIT
+    sha256: 422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898
+    usageRequirements:
+      - model is downloaded and checksum-verified on device on first analysis
+      - only the model file may use network access; user audio remains local
+      - preserve the original transcript and label comparisons as ASR output only
+      - do not present output as pronunciation or Tajweed assessment
+      - model is multilingual general ASR, not Quran-specific or accuracy-validated for Hafs
+    status: prototype-local-inference
+
+  - id: whisper-cpp-flutter-runtime
+    name: flutter_whisper_ggml 0.1.0 and whisper.cpp v1.9.5 runtime
+    sourceUrl: https://github.com/klsruan/flutter_whisper_ggml
+    license: MIT
+    usageRequirements:
+      - exact package version is pinned because its public API is beta
+      - include upstream whisper.cpp MIT notices in distributed applications
+      - review runtime/model network behavior when changing package versions
+    status: prototype-local-inference
