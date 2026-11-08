@@ -1,0 +1,22 @@
+# Flutter and Dart generated output
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+coverage/
+
+# Android and IDE-local files
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# Local environment and signing material
+.env
+.env.*
+!.env.example
+key.properties
+*.jks
+*.keystore
