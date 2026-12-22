@@ -1,14 +1,19 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import '../audio/audio_models.dart';
 import '../audio/recitation_audio_controller.dart';
 import '../audio/recording_history.dart';
+import '../evaluation/evaluation_history.dart';
+import '../evaluation/evaluation_history_contract.dart';
+import '../evaluation/recitation_evaluation_screen.dart';
 import '../quran/quran_models.dart';
 import '../recognition/arabic_transcript_comparison.dart';
 import '../recognition/recitation_analysis_controller.dart';
+import '../recognition/quran_asr_small_provider.dart';
 import '../recognition/speech_recognition_provider.dart';
 import 'guided_recitation_controller.dart';
 import 'recitation_session.dart';
@@ -23,6 +28,8 @@ class GuidedRecitationScreen extends StatefulWidget {
     this.controllerFactory,
     this.audioControllerFactory,
     this.speechRecognitionProvider,
+    this.evaluationProviders,
+    this.evaluationHistoryRepository,
   });
 
   final QuranPassage passage;
@@ -30,6 +37,8 @@ class GuidedRecitationScreen extends StatefulWidget {
   controllerFactory;
   final RecitationAudioControllerFactory? audioControllerFactory;
   final SpeechRecognitionProvider? speechRecognitionProvider;
+  final List<SpeechRecognitionProvider>? evaluationProviders;
+  final EvaluationHistoryRepository? evaluationHistoryRepository;
 
   @override
   State<GuidedRecitationScreen> createState() => _GuidedRecitationScreenState();
@@ -39,9 +48,10 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
   late GuidedRecitationController _controller;
   late RecitationAudioController _audioController;
   late RecitationAnalysisController _analysisController;
+  late SpeechRecognitionProvider _speechRecognitionProvider;
   late RecordingSessionReference _recordingSession;
   late Map<int, GlobalKey> _ayahKeys;
-  var _mode = _GuidedRecitationMode.simulated;
+  var _mode = _GuidedRecitationMode.recording;
   double? _pendingSeekPosition;
   final ScrollController _passageScrollController = ScrollController();
   var _modelDownloadConfirmed = false;
@@ -51,6 +61,7 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
     super.initState();
     _controller = _createController(widget);
     _recordingSession = _createRecordingSession(widget.passage);
+    _speechRecognitionProvider = _createSpeechRecognitionProvider(widget);
     _audioController = _createAudioController(widget, _recordingSession)
       ..addListener(_onAudioControllerChanged);
     _analysisController = _createAnalysisController(widget)
@@ -66,6 +77,7 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
       final previousAudioController = _audioController;
       previousAudioController.removeListener(_onAudioControllerChanged);
       _recordingSession = _createRecordingSession(widget.passage);
+      _speechRecognitionProvider = _createSpeechRecognitionProvider(widget);
       _audioController = _createAudioController(widget, _recordingSession)
         ..addListener(_onAudioControllerChanged);
       final previousAnalysisController = _analysisController;
@@ -74,7 +86,7 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
         ..addListener(_onAnalysisControllerChanged);
       previousAnalysisController.dispose();
       _modelDownloadConfirmed = false;
-      _mode = _GuidedRecitationMode.simulated;
+      _mode = _GuidedRecitationMode.recording;
       _pendingSeekPosition = null;
       unawaited(_closeAudioController(previousAudioController));
       _ayahKeys = _createAyahKeys(widget.passage);
@@ -106,10 +118,15 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
   ) {
     return RecitationAnalysisController(
       passage: screen.passage,
-      provider:
-          screen.speechRecognitionProvider ??
-          OfflineWhisperSpeechRecognitionProvider(),
+      provider: _speechRecognitionProvider,
     );
+  }
+
+  SpeechRecognitionProvider _createSpeechRecognitionProvider(
+    GuidedRecitationScreen screen,
+  ) {
+    return screen.speechRecognitionProvider ??
+        QuranAsrSmallSpeechRecognitionProvider();
   }
 
   static var _nextSessionSequence = 0;
@@ -179,14 +196,16 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
             content.addAll([
               _buildPassage(context),
               SizedBox(height: sectionGap),
-              _buildSessionControls(
-                state: state,
-                paused: paused,
-                complete: complete,
-                stopped: stopped,
-                blocked: blocked,
-              ),
-              SizedBox(height: sectionGap),
+              if (_mode == _GuidedRecitationMode.simulated) ...[
+                _buildSessionControls(
+                  state: state,
+                  paused: paused,
+                  complete: complete,
+                  stopped: stopped,
+                  blocked: blocked,
+                ),
+                SizedBox(height: sectionGap),
+              ],
               _buildSelectedModeControls(state: state, blocked: blocked),
             ]);
             return Align(
@@ -219,14 +238,20 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
                 child: _buildPassage(context),
               ),
             ),
-            SizedBox(height: sectionGap),
-            _buildSessionControls(
-              state: state,
-              paused: paused,
-              complete: complete,
-              stopped: stopped,
-              blocked: blocked,
-            ),
+          ]);
+          if (_mode == _GuidedRecitationMode.simulated) {
+            content.addAll([
+              SizedBox(height: sectionGap),
+              _buildSessionControls(
+                state: state,
+                paused: paused,
+                complete: complete,
+                stopped: stopped,
+                blocked: blocked,
+              ),
+            ]);
+          }
+          content.addAll([
             SizedBox(height: sectionGap),
             _buildSelectedModeControls(state: state, blocked: blocked),
           ]);
@@ -292,7 +317,9 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
         ),
         SizedBox(height: compact ? 6 : 8),
         Text(
-          'Words revealed: $position / $total',
+          _mode == _GuidedRecitationMode.recording
+              ? 'Full passage · recognition runs after recording'
+              : 'Words revealed: $position / $total',
           key: const ValueKey('guided-progress-label'),
           textAlign: TextAlign.center,
         ),
@@ -302,6 +329,25 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
 
   Widget _buildStatus(BuildContext context, {required bool compact}) {
     final state = _controller.session.state;
+    if (_mode == _GuidedRecitationMode.recording) {
+      return Semantics(
+        liveRegion: true,
+        child: Container(
+          key: const ValueKey('guided-status'),
+          padding: EdgeInsets.all(compact ? 8 : 12),
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Text(
+            'Record your recitation, then analyze the saved audio. '
+            'This model returns a passage transcript, not reliable live '
+            'word-level feedback.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     final text = switch (state) {
       RecitationSessionState.ready => 'Ready when you are.',
       RecitationSessionState.recording =>
@@ -399,8 +445,10 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
             item.startOffset == match.start &&
             item.endOffset == match.end,
       );
-      final isRevealed = word.index < position;
-      final isCurrent = word.index == position;
+      final isRevealed =
+          _mode == _GuidedRecitationMode.recording || word.index < position;
+      final isCurrent =
+          _mode == _GuidedRecitationMode.simulated && word.index == position;
       final isCorrection =
           isCurrent && state == RecitationSessionState.correctionRequired;
       final color = isRevealed
@@ -578,12 +626,13 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
   Widget _buildModeSelector() {
     final audioActive = _audioController.isRecordingActive;
     final modeLabel = _mode == _GuidedRecitationMode.simulated
-        ? 'Simulated'
+        ? 'Developer simulation'
         : 'Recording';
     return PopupMenuButton<_GuidedRecitationMode>(
       key: const ValueKey('guided-mode-selector'),
       tooltip: 'Choose practice mode · $modeLabel',
       onSelected: (mode) {
+        if (mode == _GuidedRecitationMode.simulated && !kDebugMode) return;
         if (audioActive && mode != _GuidedRecitationMode.recording) return;
         setState(() => _mode = mode);
         if (mode == _GuidedRecitationMode.recording) {
@@ -591,11 +640,12 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
         }
       },
       itemBuilder: (context) => [
-        PopupMenuItem(
-          value: _GuidedRecitationMode.simulated,
-          enabled: !audioActive || _mode == _GuidedRecitationMode.simulated,
-          child: Text('Simulated'),
-        ),
+        if (kDebugMode)
+          PopupMenuItem(
+            value: _GuidedRecitationMode.simulated,
+            enabled: !audioActive || _mode == _GuidedRecitationMode.simulated,
+            child: const Text('Developer simulation'),
+          ),
         PopupMenuItem(
           value: _GuidedRecitationMode.recording,
           enabled: !audioActive || _mode == _GuidedRecitationMode.recording,
@@ -660,16 +710,16 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
           children: [
             Text(
               'Microphone access is requested only after you choose Start '
-              'recording. Saved audio stays in app storage on this device until '
-              'you delete it. A recording never reveals words.',
+              'recording. Saved audio stays on this device until deleted. '
+              'Recognition runs after recording; transcript comparison does '
+              'not advance or mark individual words as correct.',
               style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 8),
             if (!audio.isSupported)
               const Text(
                 'Recording is available in supported native mobile builds. '
-                'Simulated '
-                'recognition remains available on this platform.',
+                'Recording and analysis are unavailable on this platform.',
                 key: ValueKey('audio-unsupported'),
               ),
             if (recording || recovery)
@@ -896,6 +946,15 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
             ],
             const Divider(height: 24),
             _buildRecordingHistory(audio),
+            const SizedBox(height: 8),
+            OutlinedButton.icon(
+              key: const ValueKey('open-recognition-evaluation'),
+              onPressed: audio.isBusy || audio.isHistoryLoading
+                  ? null
+                  : () => _openEvaluationScreen(audio),
+              icon: const Icon(Icons.analytics_outlined),
+              label: const Text('Open recognition evaluation'),
+            ),
             if (audio.selectedRecording != null) ...[
               const Divider(height: 24),
               _buildAnalysisPanel(audio.selectedRecording!),
@@ -908,6 +967,7 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
 
   Widget _buildAnalysisPanel(SessionRecording recording) {
     final controller = _analysisController;
+    final engine = _speechRecognitionProvider.descriptor;
     final available = recording.status == SavedRecordingStatus.available;
     final supportsPassage = widget.passage.surah.number == 1;
     final isCurrentResult = controller.recordingId == recording.recordingId;
@@ -920,7 +980,7 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'Speech recognition · Al-Fatiha only',
+          'Speech recognition · ${engine.name} · ${engine.version}',
           textAlign: TextAlign.center,
           style: Theme.of(context).textTheme.titleSmall,
         ),
@@ -1025,12 +1085,17 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
   Widget _buildTranscriptWord(TranscriptWordComparison word, int index) {
     final status = switch (word.status) {
       TranscriptWordStatus.matched => 'Matched (recognition output)',
+      TranscriptWordStatus.orthographicMatch =>
+        'Matched after orthographic normalization',
       TranscriptWordStatus.different => 'Different recognized word',
       TranscriptWordStatus.missing => 'Missing from transcript',
       TranscriptWordStatus.extra => 'Extra in transcript',
     };
     final color = switch (word.status) {
       TranscriptWordStatus.matched => Theme.of(context).colorScheme.primary,
+      TranscriptWordStatus.orthographicMatch => Theme.of(
+        context,
+      ).colorScheme.secondary,
       TranscriptWordStatus.different ||
       TranscriptWordStatus.missing ||
       TranscriptWordStatus.extra => Theme.of(context).colorScheme.error,
@@ -1053,14 +1118,19 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
 
   Future<void> _analyzeRecording(SessionRecording recording) async {
     if (!_modelDownloadConfirmed) {
+      final engine = _speechRecognitionProvider.descriptor;
+      final sizeInBytes = engine.modelDownloadSizeInBytes;
+      final sizeText = sizeInBytes == null
+          ? 'Model download size is not reported by this provider.'
+          : 'About ${(sizeInBytes / (1024 * 1024)).toStringAsFixed(1)} MiB '
+                'of model files will be downloaded on first use.';
       final confirmed = await showDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
-          title: const Text('Prepare offline speech recognition?'),
-          content: const Text(
-            'The first analysis downloads a verified multilingual speech '
-            'model (about 57 MiB). The model is stored on this device. '
-            'Your recording is processed locally and is never uploaded.',
+          title: Text('Prepare ${engine.name}?'),
+          content: Text(
+            '$sizeText The model is cached on this device. Your recording is '
+            'processed locally and is never uploaded.',
           ),
           actions: [
             TextButton(
@@ -1080,6 +1150,30 @@ class _GuidedRecitationScreenState extends State<GuidedRecitationScreen> {
       _modelDownloadConfirmed = true;
     }
     await _analysisController.analyze(recording);
+  }
+
+  Future<void> _openEvaluationScreen(RecitationAudioController audio) async {
+    final providers =
+        widget.evaluationProviders ??
+        [
+          _speechRecognitionProvider,
+          if (_speechRecognitionProvider.descriptor.id != 'whisper-base-q5_1')
+            OfflineWhisperSpeechRecognitionProvider(),
+        ];
+    if (providers.isEmpty) {
+      throw StateError('At least one recognition engine must be available.');
+    }
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => RecitationEvaluationScreen(
+          passage: widget.passage,
+          recordings: audio.recordings,
+          provider: providers.first,
+          additionalProviders: providers.skip(1).toList(growable: false),
+          historyRepository: widget.evaluationHistoryRepository,
+        ),
+      ),
+    );
   }
 
   Widget _buildRecordingHistory(RecitationAudioController audio) {

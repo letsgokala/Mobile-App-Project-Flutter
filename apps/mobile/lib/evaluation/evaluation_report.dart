@@ -513,6 +513,8 @@ class EvaluationReport {
         'exact token strings; no Arabic characters removed or unified',
       ArabicNormalizationPolicy.ignoreTatweel =>
         'tatweel U+0640 ignored for comparison only',
+      ArabicNormalizationPolicy.quranTranscript =>
+        'Arabic vowel marks and tatweel removed; alif wasla mapped to alif; punctuation split',
     };
   }
 

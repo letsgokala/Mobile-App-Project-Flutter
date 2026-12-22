@@ -159,7 +159,12 @@ physical Android hardware.
 
 ## Next stage
 
-First verify model loading, real inference, first-use download, and offline
+Step 10 adds a local WER evaluation screen and persistent run history for
+selected saved recordings. It does not add accuracy claims or change the
+recognition boundaries above. See
+[Step 10 recognition evaluation](step-10-recognition-evaluation.md).
+
+Next, verify model loading, real inference, first-use download, and offline
 inference on representative Android devices. Then conduct a separately
 consented, teacher-reviewed Al-Fatiha evaluation with speaker diversity,
 annotated ground truth, false-positive analysis, and measured latency/RAM.

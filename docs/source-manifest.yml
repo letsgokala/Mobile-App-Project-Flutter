@@ -87,3 +87,38 @@ sources:
       - include upstream whisper.cpp MIT notices in distributed applications
       - review runtime/model network behavior when changing package versions
     status: prototype-local-inference
+
+  - id: quran-asr-small
+    name: Quran ASR Small INT8 Zipformer CTC
+    sourceUrl: https://huggingface.co/Abdou/quran-asr-small
+    revision: 89fa27a5f643fe6c565725f7869a7312337d9e3c
+    license: MIT
+    artifacts:
+      - file: model.int8.onnx
+        sizeInBytes: 36081762
+        sha256: 88f9df290d57b8890275d79187b77515aeeb12626a42bc76cbd0f8bfcaff00f0
+      - file: tokens.txt
+        sizeInBytes: 180
+        sha256: 75b53814499cee84a07c7b7a318524d30bcaf84273c0f8b28a04176023e8c74f
+    usageRequirements:
+      - explicitly download the pinned artifacts on first use; never bundle weights in Git
+      - verify file size and SHA-256 before local inference
+      - keep learner audio and recognition results on-device
+      - preserve the raw CTC transcript/tokens and do not replace them with canonical text
+      - treat published WER/CER as model-card results, not MueenApp measurements
+      - training data retains separate terms; IqraEval dataset terms require independent review
+      - benchmark audio is access-controlled and must not be accessed or redistributed without permission review
+    status: prototype-local-inference
+
+  - id: sherpa-onnx-flutter-runtime
+    name: sherpa_onnx Flutter runtime and native platform packages
+    sourceUrl: https://pub.dev/packages/sherpa_onnx
+    version: 2.0.4
+    license: Apache-2.0
+    usageRequirements:
+      - package and native Flutter artifacts are version-pinned together at 2.0.4
+      - Android package metadata declares minSdk 21 and includes arm64-v8a, armeabi-v7a, x86, and x86_64 variants
+      - retain the Apache-2.0 license and audit bundled native notices for release distribution
+      - initialize sherpa bindings in each inference isolate and free recognizer/stream resources
+      - verify runtime licensing again when changing package versions
+    status: prototype-local-inference

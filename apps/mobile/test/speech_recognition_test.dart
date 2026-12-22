@@ -5,6 +5,9 @@ import 'dart:typed_data';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_whisper_ggml/flutter_whisper.dart';
 import 'package:quran_recitation_mobile/audio/recording_history_contract.dart';
+import 'package:quran_recitation_mobile/evaluation/arabic_text_evaluation.dart';
+import 'package:quran_recitation_mobile/evaluation/recitation_evaluation_record.dart';
+import 'package:quran_recitation_mobile/evaluation/evaluation_models.dart';
 import 'package:quran_recitation_mobile/quran/quran_models.dart';
 import 'package:quran_recitation_mobile/quran/quran_repository.dart';
 import 'package:quran_recitation_mobile/recognition/arabic_transcript_comparison.dart';
@@ -33,6 +36,106 @@ void main() {
         ArabicTranscriptNormalizer.normalizeWord('ا\u0654'),
         isNot(ArabicTranscriptNormalizer.normalizeWord('ا')),
       );
+    });
+
+    group('ArabicTextEvaluator', () {
+      test('calculates standard WER and preserves raw transcripts', () {
+        final result = ArabicTextEvaluator.evaluate(
+          referenceText: 'بِسْمِ اللَّهِ الرَّحْمَٰنِ',
+          rawTranscript: 'بِسْمِ خَطَأ الرَّحْمَٰنِ زيادة',
+        );
+
+        expect(result.referenceWordCount, 3);
+        expect(result.recognizedWordCount, 4);
+        expect(result.exactMatches, 2);
+        expect(result.substitutions, 1);
+        expect(result.deletions, 0);
+        expect(result.insertions, 1);
+        expect(result.wordErrorRate, closeTo(2 / 3, 1e-10));
+        expect(result.rawTranscript, 'بِسْمِ خَطَأ الرَّحْمَٰنِ زيادة');
+      });
+
+      test('handles empty transcript and empty reference text', () {
+        final emptyOutput = ArabicTextEvaluator.evaluate(
+          referenceText: 'بِسْمِ اللَّهِ',
+          rawTranscript: '',
+        );
+        final emptyReference = ArabicTextEvaluator.evaluate(
+          referenceText: '',
+          rawTranscript: 'كلمة',
+        );
+
+        expect(emptyOutput.wordErrorRate, 1);
+        expect(emptyOutput.deletions, 2);
+        expect(emptyReference.referenceWordCount, 0);
+        expect(emptyReference.insertions, 1);
+        expect(emptyReference.wordErrorRate, isNull);
+      });
+
+      test(
+        'normalizes Quranic marks, punctuation, and wasla but not hamza',
+        () {
+          final result = ArabicTextEvaluator.evaluate(
+            referenceText: 'ٱلرَّحْمَـٰنِ، أَحَدٌ',
+            rawTranscript: 'الرحمن أحد',
+          );
+          final differentAlif = ArabicTextEvaluator.evaluate(
+            referenceText: 'أ',
+            rawTranscript: 'ا',
+          );
+
+          expect(result.wordErrorRate, 0);
+          expect(result.orthographicMatches, 2);
+          expect(differentAlif.wordErrorRate, 1);
+        },
+      );
+
+      test('calculates CER on normalized Arabic letters, excluding spaces', () {
+        final exact = ArabicTextEvaluator.evaluate(
+          referenceText: 'بِسْمِ اللَّهِ',
+          rawTranscript: 'بسم الله',
+        );
+        final substituted = ArabicTextEvaluator.evaluate(
+          referenceText: 'بسم',
+          rawTranscript: 'بثم',
+        );
+
+        expect(exact.characterMetrics.referenceCharacterCount, 7);
+        expect(exact.characterMetrics.recognizedCharacterCount, 7);
+        expect(exact.characterErrorRate, 0);
+        expect(substituted.characterMetrics.substitutions, 1);
+        expect(substituted.characterMetrics.deletions, 0);
+        expect(substituted.characterMetrics.insertions, 0);
+        expect(substituted.characterErrorRate, closeTo(1 / 3, 1e-10));
+        expect(substituted.wordErrorRate, 1);
+      });
+
+      test('aggregates multiple samples using weighted word counts', () {
+        final first = _evaluationRecord(
+          sampleId: 'evaluation-one',
+          recordingId: 'recording-one',
+          referenceCount: 2,
+          recognizedCount: 2,
+          exactMatches: 1,
+          substitutions: 1,
+        );
+        final second = _evaluationRecord(
+          sampleId: 'evaluation-two',
+          recordingId: 'recording-two',
+          referenceCount: 8,
+          recognizedCount: 8,
+          exactMatches: 8,
+        );
+        final summary = RecitationEvaluationSummary.fromRecords([
+          first,
+          second,
+        ]);
+
+        expect(summary.evaluatedSamples, 2);
+        expect(summary.referenceWordCount, 10);
+        expect(summary.errors, 1);
+        expect(summary.wordErrorRate, 0.1);
+      });
     });
   });
 
@@ -64,7 +167,7 @@ void main() {
       );
       expect(
         result.words.every(
-          (word) => word.status == TranscriptWordStatus.matched,
+          (word) => word.status == TranscriptWordStatus.orthographicMatch,
         ),
         isTrue,
       );
@@ -138,7 +241,7 @@ void main() {
         'mueen-recognition-',
       );
       wavFile = File('${temporaryDirectory.path}/take.wav');
-      await wavFile.writeAsBytes(_validWavHeader());
+      await wavFile.writeAsBytes(_validWavBytes());
       backend = _FakeWhisperBackend();
       decoder = _FakeWhisperAudioDecoder();
     });
@@ -163,8 +266,61 @@ void main() {
         expect(decoder.decodedPath, wavFile.path);
         expect(backend.lastConfig?.language, 'ar');
         expect(backend.disposed, isTrue);
+        expect(transcript.processingDuration, isNotNull);
       },
     );
+
+    test(
+      'rejects short and unsupported WAV files before loading model',
+      () async {
+        var loadCount = 0;
+        final provider = OfflineWhisperSpeechRecognitionProvider(
+          loadSession:
+              ({required onDownloadProgress, required onModelProgress}) async {
+                loadCount++;
+                throw StateError('model must not load');
+              },
+        );
+        final shortWav = File('${temporaryDirectory.path}/short.wav');
+        await shortWav.writeAsBytes(_validWavBytes(audioDurationMs: 100));
+        final unsupportedWav = File('${temporaryDirectory.path}/float.wav');
+        await unsupportedWav.writeAsBytes(
+          _validWavBytes(format: 3, bitsPerSample: 64),
+        );
+
+        await expectLater(
+          provider.transcribeFile(shortWav.path),
+          throwsA(isA<FormatException>()),
+        );
+        await expectLater(
+          provider.transcribeFile(unsupportedWav.path),
+          throwsA(isA<FormatException>()),
+        );
+        expect(loadCount, 0);
+      },
+    );
+
+    test('surfaces model initialization and inference failures', () async {
+      final failedLoad = OfflineWhisperSpeechRecognitionProvider(
+        loadSession:
+            ({required onDownloadProgress, required onModelProgress}) =>
+                Future.error(StateError('model initialization failed')),
+      );
+      await expectLater(
+        failedLoad.transcribeFile(wavFile.path),
+        throwsA(isA<StateError>()),
+      );
+
+      backend.error = StateError('inference failed');
+      final failedInference = OfflineWhisperSpeechRecognitionProvider(
+        loadSession: _fakeLoader(backend, decoder),
+      );
+      await expectLater(
+        failedInference.transcribeFile(wavFile.path),
+        throwsA(isA<StateError>()),
+      );
+      expect(backend.disposed, isTrue);
+    });
 
     test(
       'rejects missing, non-WAV, and malformed inputs before loading',
@@ -276,10 +432,70 @@ WhisperSessionLoader _fakeLoader(
   };
 }
 
-Uint8List _validWavHeader() {
-  final bytes = Uint8List(48);
+RecitationEvaluationRecord _evaluationRecord({
+  required String sampleId,
+  required String recordingId,
+  required int referenceCount,
+  required int recognizedCount,
+  required int exactMatches,
+  int orthographicMatches = 0,
+  int substitutions = 0,
+  int deletions = 0,
+  int insertions = 0,
+}) {
+  return RecitationEvaluationRecord(
+    sampleId: sampleId,
+    canonicalReference: CanonicalPassageReference(
+      sourceId: 'tanzil-quran-uthmani',
+      sourceVersion: '1.1',
+      surahNumber: 1,
+      ayahNumbers: const [1, 2, 3, 4, 5, 6, 7],
+    ),
+    speakerId: 'anonymous-speaker',
+    recordingId: recordingId,
+    sessionId: 'session-one',
+    recordingCreatedAt: DateTime.utc(2026, 12, 9),
+    recordingDuration: const Duration(seconds: 12),
+    recordingSizeInBytes: 12000,
+    recordingConditions: const EvaluationRecordingConditions.unknown(),
+    status: RecitationEvaluationStatus.completed,
+    evaluatedAt: DateTime.utc(2026, 12, 9),
+    processingDuration: const Duration(milliseconds: 100),
+    referenceWordCount: referenceCount,
+    recognizedWordCount: recognizedCount,
+    exactMatches: exactMatches,
+    orthographicMatches: orthographicMatches,
+    substitutions: substitutions,
+    deletions: deletions,
+    insertions: insertions,
+    rawTranscript: 'recognized',
+  );
+}
+
+Uint8List _validWavBytes({
+  int audioDurationMs = 500,
+  int format = 1,
+  int bitsPerSample = 16,
+}) {
+  const sampleRate = 16000;
+  const channels = 1;
+  final frameSize = (bitsPerSample ~/ 8) * channels;
+  final dataLength = (sampleRate * audioDurationMs ~/ 1000) * frameSize;
+  final bytes = Uint8List(44 + dataLength);
   bytes.setRange(0, 4, 'RIFF'.codeUnits);
   bytes.setRange(8, 12, 'WAVE'.codeUnits);
+  bytes.setRange(12, 16, 'fmt '.codeUnits);
+  bytes.setRange(36, 40, 'data'.codeUnits);
+  ByteData.sublistView(bytes)
+    ..setUint32(4, bytes.length - 8, Endian.little)
+    ..setUint32(16, 16, Endian.little)
+    ..setUint16(20, format, Endian.little)
+    ..setUint16(22, channels, Endian.little)
+    ..setUint32(24, sampleRate, Endian.little)
+    ..setUint32(28, sampleRate * frameSize, Endian.little)
+    ..setUint16(32, frameSize, Endian.little)
+    ..setUint16(34, bitsPerSample, Endian.little)
+    ..setUint32(40, dataLength, Endian.little);
   return bytes;
 }
 
@@ -307,6 +523,14 @@ class _FakeSpeechRecognitionProvider implements SpeechRecognitionProvider {
   final Object? error;
 
   @override
+  RecognitionEngineDescriptor get descriptor =>
+      const RecognitionEngineDescriptor(
+        id: 'test-engine',
+        name: 'Test recognition engine',
+        version: 'test',
+      );
+
+  @override
   Future<SpeechRecognitionTranscript> transcribeFile(
     String audioPath, {
     void Function(SpeechRecognitionStage stage, int? progress)? onProgress,
@@ -315,11 +539,22 @@ class _FakeSpeechRecognitionProvider implements SpeechRecognitionProvider {
     onProgress?.call(SpeechRecognitionStage.transcribing, null);
     return transcript!;
   }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 class _CompletingSpeechRecognitionProvider
     implements SpeechRecognitionProvider {
   final completer = Completer<SpeechRecognitionTranscript>();
+
+  @override
+  RecognitionEngineDescriptor get descriptor =>
+      const RecognitionEngineDescriptor(
+        id: 'completing-test-engine',
+        name: 'Completing test engine',
+        version: 'test',
+      );
 
   @override
   Future<SpeechRecognitionTranscript> transcribeFile(
@@ -328,6 +563,9 @@ class _CompletingSpeechRecognitionProvider
   }) {
     return completer.future;
   }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 class _FakeWhisperAudioDecoder implements WhisperAudioDecoder {
@@ -345,6 +583,7 @@ class _FakeWhisperAudioDecoder implements WhisperAudioDecoder {
 
 class _FakeWhisperBackend implements WhisperBackend {
   String resultText = '';
+  Object? error;
   WhisperTranscribeConfig? lastConfig;
   bool disposed = false;
 
@@ -355,6 +594,7 @@ class _FakeWhisperBackend implements WhisperBackend {
     void Function(int progress)? onProgress,
     void Function(WhisperSegment segment)? onSegment,
   }) async {
+    if (error != null) throw error!;
     lastConfig = config;
     onProgress?.call(100);
     final segments = resultText.isEmpty

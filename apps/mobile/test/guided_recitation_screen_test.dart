@@ -21,6 +21,10 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('guided-mode-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Developer simulation'));
+    await tester.pumpAndSettle();
   }
 
   Future<void> tapAndSettle(WidgetTester tester, String key) async {
@@ -95,6 +99,10 @@ void main() {
         home: GuidedRecitationScreen(passage: fullPassage.selectRange(2, 2)),
       ),
     );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey('guided-mode-selector')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Developer simulation'));
     await tester.pumpAndSettle();
 
     expect(

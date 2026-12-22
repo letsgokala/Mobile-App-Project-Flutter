@@ -1,9 +1,16 @@
 import '../evaluation/evaluation_models.dart';
+import '../evaluation/arabic_text_evaluation.dart';
 import '../evaluation/recognition_result.dart';
 import '../evaluation/word_alignment.dart';
 import '../quran/quran_models.dart';
 
-enum TranscriptWordStatus { matched, different, missing, extra }
+enum TranscriptWordStatus {
+  matched,
+  orthographicMatch,
+  different,
+  missing,
+  extra,
+}
 
 class TranscriptWordComparison {
   const TranscriptWordComparison({
@@ -31,13 +38,7 @@ class ArabicTranscriptComparison {
     required String rawTranscript,
   }) {
     final canonicalWords = passage.words;
-    final normalizedCanonical = canonicalWords
-        .map((word) => ArabicTranscriptNormalizer.normalizeWord(word.text))
-        .toList(growable: false);
-    final recognizedWords = ArabicTranscriptNormalizer.tokenize(rawTranscript);
-    final normalizedRecognized = recognizedWords
-        .map(ArabicTranscriptNormalizer.normalizeWord)
-        .toList(growable: false);
+    final recognizedWords = ArabicTextEvaluator.tokenize(rawTranscript);
     final expected = [
       for (var index = 0; index < canonicalWords.length; index++)
         ExpectedWord(
@@ -45,17 +46,16 @@ class ArabicTranscriptComparison {
               's${passage.surah.number}-a${canonicalWords[index].ayahNumber}-w$index',
           ayahNumber: canonicalWords[index].ayahNumber,
           ordinal: index + 1,
-          text: normalizedCanonical[index],
+          text: canonicalWords[index].text,
         ),
     ];
     final recognized = [
       for (var index = 0; index < recognizedWords.length; index++)
-        RecognizedWord(text: normalizedRecognized[index]),
+        RecognizedWord(text: recognizedWords[index]),
     ];
-    final alignment = const WordAligner().align(
-      reference: expected,
-      recognized: recognized,
-    );
+    final alignment = const WordAligner(
+      normalizationPolicy: ArabicNormalizationPolicy.quranTranscript,
+    ).align(reference: expected, recognized: recognized);
 
     final comparisons = alignment.operations
         .map((operation) {
@@ -69,9 +69,9 @@ class ArabicTranscriptComparison {
             canonicalWord: expectedText,
             recognizedWord: recognizedText,
             status: switch (operation.kind) {
-              WordAlignmentKind.exactMatch ||
+              WordAlignmentKind.exactMatch => TranscriptWordStatus.matched,
               WordAlignmentKind.orthographicMatch =>
-                TranscriptWordStatus.matched,
+                TranscriptWordStatus.orthographicMatch,
               WordAlignmentKind.substitution => TranscriptWordStatus.different,
               WordAlignmentKind.deletion => TranscriptWordStatus.missing,
               WordAlignmentKind.insertion => TranscriptWordStatus.extra,
@@ -87,19 +87,10 @@ class ArabicTranscriptComparison {
 }
 
 abstract final class ArabicTranscriptNormalizer {
-  static List<String> tokenize(String text) {
-    final withoutPunctuation = text.replaceAll(RegExp(r'[.,!?;:…،؛؟]'), ' ');
-    return withoutPunctuation
-        .split(RegExp(r'\s+'))
-        .map(normalizeWord)
-        .where((word) => word.isNotEmpty)
-        .toList(growable: false);
-  }
+  static List<String> tokenize(String text) => ArabicTextEvaluator.tokenize(
+    text,
+  ).map(normalizeWord).toList(growable: false);
 
-  static String normalizeWord(String word) {
-    return word
-        .replaceAll(RegExp(r'[\u064B-\u0652\u0670]'), '')
-        .replaceAll('\u0640', '')
-        .replaceAll('\u0671', '\u0627');
-  }
+  static String normalizeWord(String word) =>
+      ArabicTextEvaluator.normalizeWord(word);
 }

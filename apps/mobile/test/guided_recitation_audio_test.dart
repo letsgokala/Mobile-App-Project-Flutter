@@ -19,13 +19,12 @@ void main() {
     passage = await const AssetQuranRepository().loadAlFatiha();
   });
 
-  testWidgets('record and playback never reveal words or advance the session', (
+  testWidgets('Quran ASR Small is the default recording analysis engine', (
     tester,
   ) async {
     final capture = _FakeCaptureService();
     final playback = _FakePlaybackService();
     final history = _FakeRecordingHistoryRepository();
-    final recognition = _FakeSpeechRecognitionProvider();
     await tester.pumpWidget(
       MaterialApp(
         home: GuidedRecitationScreen(
@@ -37,71 +36,110 @@ void main() {
             recordingHistory: history,
             isSupported: true,
           ),
-          speechRecognitionProvider: recognition,
         ),
       ),
     );
     await tester.pumpAndSettle();
-
-    expect(capture.startCount, 0);
-    await _selectMode(tester, 'Record audio');
-    expect(find.byKey(const ValueKey('recording-panel')), findsOneWidget);
-    expect(find.byKey(const ValueKey('simulate-correct')), findsNothing);
-
     await _tapAudioControl(tester, 'audio-start-recording');
     await tester.pumpAndSettle();
-    expect(capture.startCount, 1);
-    expect(find.textContaining('Recording ·'), findsOneWidget);
     await _tapAudioControl(tester, 'audio-stop-recording');
     await tester.pumpAndSettle();
-    expect(history.records, hasLength(1));
-    expect(history.records.single.surahNumber, 1);
-    expect(history.records.single.startAyah, 1);
-    expect(history.records.single.endAyah, 1);
-    expect(
-      find.byKey(const ValueKey('recording-history-heading')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('Attempt 1'), findsOneWidget);
-    expect(find.byKey(const ValueKey('audio-play-recording')), findsOneWidget);
-    _expectProgress(tester, 0, 4);
-    expect(_firstWordSpan(tester).style?.color, Colors.transparent);
 
-    await tester.ensureVisible(
-      find.byKey(const ValueKey('analyze-recitation')),
-    );
-    await tester.tap(find.byKey(const ValueKey('analyze-recitation')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('confirm-model-download')));
-    await tester.pumpAndSettle();
-    expect(recognition.callCount, 1);
-    expect(
-      find.byKey(const ValueKey('recognition-transcript')),
-      findsOneWidget,
-    );
-    expect(find.textContaining('raw model output'), findsOneWidget);
-    _expectProgress(tester, 0, 4);
-    expect(_firstWordSpan(tester).style?.color, Colors.transparent);
-
-    await _tapAudioControl(tester, 'audio-play-recording');
-    await tester.pumpAndSettle();
-    expect(
-      find.byKey(const ValueKey('audio-playback-progress')),
-      findsOneWidget,
-    );
-    expect(find.text('Playing recording'), findsOneWidget);
-    _expectProgress(tester, 0, 4);
-    expect(_firstWordSpan(tester).style?.color, Colors.transparent);
-
-    await _selectMode(tester, 'Simulated');
-    expect(find.byKey(const ValueKey('simulate-correct')), findsOneWidget);
-    await tester.tap(find.byKey(const ValueKey('guided-start')));
-    await tester.pumpAndSettle();
-    await tester.tap(find.byKey(const ValueKey('simulate-correct')));
-    await tester.pumpAndSettle();
-    _expectProgress(tester, 1, 4);
-    expect(tester.takeException(), isNull);
+    expect(find.textContaining('Quran ASR Small'), findsOneWidget);
+    expect(find.byTooltip('Choose practice mode · Recording'), findsOneWidget);
   });
+
+  testWidgets(
+    'recording is default and analysis does not advance the session',
+    (tester) async {
+      final capture = _FakeCaptureService();
+      final playback = _FakePlaybackService();
+      final history = _FakeRecordingHistoryRepository();
+      final recognition = _FakeSpeechRecognitionProvider();
+      await tester.pumpWidget(
+        MaterialApp(
+          home: GuidedRecitationScreen(
+            passage: passage.selectRange(1, 1),
+            audioControllerFactory: (session) => RecitationAudioController(
+              captureService: capture,
+              playbackService: playback,
+              recordingSession: session,
+              recordingHistory: history,
+              isSupported: true,
+            ),
+            speechRecognitionProvider: recognition,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(capture.startCount, 0);
+      expect(
+        find.byTooltip('Choose practice mode · Recording'),
+        findsOneWidget,
+      );
+      expect(find.byKey(const ValueKey('recording-panel')), findsOneWidget);
+      expect(find.byKey(const ValueKey('simulate-correct')), findsNothing);
+
+      await _tapAudioControl(tester, 'audio-start-recording');
+      await tester.pumpAndSettle();
+      expect(capture.startCount, 1);
+      expect(find.textContaining('Recording ·'), findsOneWidget);
+      await _tapAudioControl(tester, 'audio-stop-recording');
+      await tester.pumpAndSettle();
+      expect(history.records, hasLength(1));
+      expect(history.records.single.surahNumber, 1);
+      expect(history.records.single.startAyah, 1);
+      expect(history.records.single.endAyah, 1);
+      expect(
+        find.byKey(const ValueKey('recording-history-heading')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Attempt 1'), findsOneWidget);
+      expect(
+        find.byKey(const ValueKey('audio-play-recording')),
+        findsOneWidget,
+      );
+      _expectProgress(tester, 0, 4);
+      expect(_firstWordSpan(tester).style?.color, isNot(Colors.transparent));
+
+      await tester.ensureVisible(
+        find.byKey(const ValueKey('analyze-recitation')),
+      );
+      await tester.tap(find.byKey(const ValueKey('analyze-recitation')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('34.4 MiB'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('confirm-model-download')));
+      await tester.pumpAndSettle();
+      expect(recognition.callCount, 1);
+      expect(
+        find.byKey(const ValueKey('recognition-transcript')),
+        findsOneWidget,
+      );
+      expect(find.textContaining('raw model output'), findsOneWidget);
+      _expectProgress(tester, 0, 4);
+      expect(_firstWordSpan(tester).style?.color, isNot(Colors.transparent));
+
+      await _tapAudioControl(tester, 'audio-play-recording');
+      await tester.pumpAndSettle();
+      expect(
+        find.byKey(const ValueKey('audio-playback-progress')),
+        findsOneWidget,
+      );
+      expect(find.text('Playing recording'), findsOneWidget);
+      _expectProgress(tester, 0, 4);
+      expect(_firstWordSpan(tester).style?.color, isNot(Colors.transparent));
+
+      await _selectMode(tester, 'Developer simulation');
+      expect(find.byKey(const ValueKey('simulate-correct')), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('guided-start')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('simulate-correct')));
+      await tester.pumpAndSettle();
+      _expectProgress(tester, 1, 4);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('leaving the screen removes only the temporary copy', (
     tester,
@@ -164,11 +202,17 @@ Future<void> _tapAudioControl(WidgetTester tester, String key) async {
 }
 
 void _expectProgress(WidgetTester tester, int current, int total) {
+  final recordingMode = find
+      .byTooltip('Choose practice mode · Recording')
+      .evaluate()
+      .isNotEmpty;
   expect(
     tester
         .widget<Text>(find.byKey(const ValueKey('guided-progress-label')))
         .data,
-    'Words revealed: $current / $total',
+    recordingMode
+        ? 'Full passage · recognition runs after recording'
+        : 'Words revealed: $current / $total',
   );
 }
 
@@ -197,6 +241,15 @@ class _FakeSpeechRecognitionProvider implements SpeechRecognitionProvider {
   int callCount = 0;
 
   @override
+  RecognitionEngineDescriptor get descriptor =>
+      const RecognitionEngineDescriptor(
+        id: 'guided-test-engine',
+        name: 'Guided test engine',
+        version: 'test',
+        modelDownloadSizeInBytes: 36081942,
+      );
+
+  @override
   Future<SpeechRecognitionTranscript> transcribeFile(
     String audioPath, {
     void Function(SpeechRecognitionStage stage, int? progress)? onProgress,
@@ -208,6 +261,9 @@ class _FakeSpeechRecognitionProvider implements SpeechRecognitionProvider {
       language: 'ar',
     );
   }
+
+  @override
+  Future<void> cancel() async {}
 }
 
 class _FakeCaptureService implements AudioCaptureService {

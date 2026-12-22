@@ -1,3 +1,61 @@
+class CharacterErrorMetrics {
+  const CharacterErrorMetrics({
+    required this.referenceCharacterCount,
+    required this.recognizedCharacterCount,
+    required this.substitutions,
+    required this.deletions,
+    required this.insertions,
+  });
+
+  final int referenceCharacterCount;
+  final int recognizedCharacterCount;
+  final int substitutions;
+  final int deletions;
+  final int insertions;
+
+  int get errors => substitutions + deletions + insertions;
+  double? get characterErrorRate =>
+      referenceCharacterCount == 0 ? null : errors / referenceCharacterCount;
+
+  Map<String, int> toJson() => {
+    'referenceCharacterCount': referenceCharacterCount,
+    'recognizedCharacterCount': recognizedCharacterCount,
+    'substitutions': substitutions,
+    'deletions': deletions,
+    'insertions': insertions,
+  };
+
+  factory CharacterErrorMetrics.fromJson(Object? value) {
+    if (value is! Map ||
+        value['referenceCharacterCount'] is! int ||
+        value['recognizedCharacterCount'] is! int ||
+        value['substitutions'] is! int ||
+        value['deletions'] is! int ||
+        value['insertions'] is! int) {
+      throw const FormatException('Character error metrics are invalid.');
+    }
+    final metrics = CharacterErrorMetrics(
+      referenceCharacterCount: value['referenceCharacterCount'] as int,
+      recognizedCharacterCount: value['recognizedCharacterCount'] as int,
+      substitutions: value['substitutions'] as int,
+      deletions: value['deletions'] as int,
+      insertions: value['insertions'] as int,
+    );
+    if (metrics.referenceCharacterCount < 0 ||
+        metrics.recognizedCharacterCount < 0 ||
+        metrics.substitutions < 0 ||
+        metrics.deletions < 0 ||
+        metrics.insertions < 0 ||
+        metrics.substitutions + metrics.deletions >
+            metrics.referenceCharacterCount ||
+        metrics.substitutions + metrics.insertions >
+            metrics.recognizedCharacterCount) {
+      throw const FormatException('Character error metrics are inconsistent.');
+    }
+    return metrics;
+  }
+}
+
 enum EvaluationPermissionStatus {
   notApplicable,
   pending,

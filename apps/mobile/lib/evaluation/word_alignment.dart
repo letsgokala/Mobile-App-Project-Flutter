@@ -1,7 +1,7 @@
 import 'evaluation_models.dart';
 import 'recognition_result.dart';
 
-enum ArabicNormalizationPolicy { strict, ignoreTatweel }
+enum ArabicNormalizationPolicy { strict, ignoreTatweel, quranTranscript }
 
 enum WordAlignmentKind {
   exactMatch,
@@ -58,7 +58,8 @@ class WordAlignmentResult {
 
   int get incorrectWords => substitutions + deletions + insertions;
 
-  double get wordErrorRate => incorrectWords / referenceWordCount;
+  double? get wordErrorRate =>
+      referenceWordCount == 0 ? null : incorrectWords / referenceWordCount;
 
   int _count(WordAlignmentKind kind) =>
       operations.where((operation) => operation.kind == kind).length;
@@ -75,10 +76,6 @@ class WordAligner {
     required List<ExpectedWord> reference,
     required List<RecognizedWord> recognized,
   }) {
-    if (reference.isEmpty) {
-      throw ArgumentError('The canonical reference cannot be empty.');
-    }
-
     final referenceLength = reference.length;
     final recognizedLength = recognized.length;
     final distances = List.generate(
@@ -214,6 +211,17 @@ class WordAligner {
     return switch (normalizationPolicy) {
       ArabicNormalizationPolicy.strict => word,
       ArabicNormalizationPolicy.ignoreTatweel => word.replaceAll('\u0640', ''),
+      ArabicNormalizationPolicy.quranTranscript =>
+        ArabicTextNormalization.normalizeQuranTranscriptWord(word),
     };
+  }
+}
+
+abstract final class ArabicTextNormalization {
+  static String normalizeQuranTranscriptWord(String word) {
+    return word
+        .replaceAll(RegExp(r'[\u064B-\u0652\u0670]'), '')
+        .replaceAll('\u0640', '')
+        .replaceAll('\u0671', '\u0627');
   }
 }

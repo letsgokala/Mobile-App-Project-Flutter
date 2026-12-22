@@ -365,20 +365,51 @@ Tajweed correctness.
    [Step 7 recognition evaluation](step-7-recognition-evaluation-prototype.md).
    Complete as a software prototype only; no real recognition or accuracy
    evaluation has occurred.
-8. **Permissioned evaluation and recognition integration:** first obtain
-   written candidate/data rights, teacher-reviewed annotations, and held-out
-   Al-Fatiha results; then make a separate go/no-go decision before connecting
-   an authorized provider to progression.
-9. **Backend persistence:** authentication, sessions, reports, progress, and
+8. **Real recitation capture:** passage-scoped local recording attempts with
+    replay, deletion, and session metadata. See
+    [Step 8](step-8-recording-session-integration.md).
+9. **Real speech-recognition prototype:** local Whisper transcription and
+    lexical comparison for user-selected Al-Fatiha recordings; experimental and
+    not connected to progression. See
+    [Step 9](step-9-real-speech-recognition.md).
+10. **Real-world recognition evaluation:** local WER, edit breakdown, run
+    history, and self-reported recording-condition metadata. Infrastructure is
+    implemented, but no real-recitation dataset, device validation, or accuracy
+    measurement exists. See
+    [Step 10](step-10-recognition-evaluation.md).
+11. **Quran-specific recognition:** Quran ASR Small through sherpa-onnx,
+    checksum-verified local model caching, multi-engine evaluation, WER/CER,
+    and engine provenance. Real audio and accuracy remain unverified.
+    TajweedFormer is not integrated pending project-owner license/access
+    review. See [Step 11](step-11-quran-specific-recognition-engine.md).
+12. **Real recitation and Mushaf experience:** Guided Recitation defaults to
+    local recording and Quran ASR Small batch analysis; simulation is debug
+    only. This does not yet provide live or calibrated word-level progression,
+    a licensed Quran font, or complete Mushaf page data. See
+    [Step 12](step-12-real-recitation-and-mushaf-experience.md).
+13. **Backend persistence:** authentication, sessions, reports, progress, and
    consent-controlled storage, if required by the product.
-10. **Expansion and production readiness:** additional surahs and Tajweed
+14. **Expansion and production readiness:** additional surahs and Tajweed
    categories only after expert validation, rights clearance, security/privacy
    review, accessibility work, device testing, monitoring, and store compliance.
+15. **Permissioned assessment integration:** only after written candidate and
+   data rights, teacher-reviewed annotations, held-out results, and a separate
+   false-positive review. Recognition must not control progression until this
+   evidence and a new product-safety review support it.
 
-The current app includes local recording and an experimental general-Arabic
-Whisper transcript prototype for Al-Fatiha. It has not been accuracy-validated
-for Quran recitation and must not be marketed as pronunciation recognition or
-Level 3 Tajweed assessment. See [Step 9](step-9-real-speech-recognition.md).
+The current app includes local recording and experimental Whisper and
+Quran-ASR transcript providers for Al-Fatiha. They have not been
+accuracy-validated for Quran recitation and must not be marketed as
+pronunciation recognition or Level 3 Tajweed assessment. The Step 10 evaluator
+can report transcript WER/CER, but no real-recitation evaluation has been
+collected. A connected Android device was detected during Step 12 work but
+disconnected before installation; physical-device behavior is therefore
+unverified. ASR outputs remain transcript evidence only; they do not
+automatically reveal words or advance the session. See
+[Step 9](step-9-real-speech-recognition.md),
+[Step 10](step-10-recognition-evaluation.md), and
+[Step 11](step-11-quran-specific-recognition-engine.md) and
+[Step 12](step-12-real-recitation-and-mushaf-experience.md).
 
 ## 11. Risk register
 
