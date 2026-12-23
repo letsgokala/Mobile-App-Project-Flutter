@@ -15,6 +15,7 @@ dependencies:
   path_provider: ^2.1.6
   permission_handler: ^12.0.1
   record: ^6.2.1
+  url_launcher: 6.3.2
   flutter_whisper_ggml: 0.1.0
   sherpa_onnx: 2.0.4
 
@@ -27,3 +28,10 @@ flutter:
   uses-material-design: true
   assets:
     - assets/quran/al-fatiha.json
+    - assets/quran/mushaf-catalog.json
+    - assets/quran/TANZIL-COPYRIGHT.txt
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: AmiriQuran
+      fonts:
+        - asset: assets/fonts/AmiriQuran-Regular.ttf

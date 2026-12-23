@@ -4,8 +4,9 @@
 
 This is the initial technical foundation for the product described in the
 project brief. It is a design document, not a claim that Level 3 assessment
-already works. The first implementation should be an isolated Al-Fatiha
-proof-of-concept (POC), followed by expert validation.
+already works. The mobile app began with an isolated Al-Fatiha proof-of-concept
+(POC); it now includes a complete offline Quran catalog and page-navigation
+reader. Assessment capabilities still require expert validation.
 
 The document labels conclusions as:
 
@@ -187,19 +188,22 @@ and `uncertain` retain the expected position while audio capture continues.
 
 ### Source policy
 
-**Verified:** Tanzil's download page states that its text may be copied and
-distributed verbatim, may not be changed, and requires attribution and a link
-to Tanzil. It also publishes version information and metadata resources:
-[Tanzil download and terms](https://tanzil.net/download/).
+**Verified and implemented:** The bundled Uthmani 1.1 text is reproduced
+verbatim from Tanzil under CC BY 3.0, with its required notice and in-app
+attribution link. Tanzil metadata 1.0 supplies the Surah, Juz, and 604-page
+Madinah boundaries. Both source exports are checksum-pinned and the generated
+catalog is validated for 114 Surahs, 6,236 ayahs, 30 Juz, and 604 pages. See
+the [complete Mushaf report](./complete-mushaf-and-audio-experience.md) and
+[Tanzil text license](https://tanzil.net/docs/Text_License).
 
 **Verified:** The King Fahd Complex describes digital Mushaf editions,
 Unicode-compatible Uthmani text, fonts, and digital services:
 [King Fahd Complex](https://qurancomplex.gov.sa/).
 
-**Proposed:** use a separately licensed King Fahd/Madinah page-layout asset
-when exact Mushaf pages are required, and use Tanzil as a text cross-check
-only after legal review. Do not assume that a publicly viewable asset is
-commercially redistributable.
+**Open limitation:** the app uses official Tanzil page boundaries but does not
+include King Fahd page images or line geometry. The reader reflows text using
+the OFL-licensed Amiri Quran font, so it is page-number accurate but not a
+line-by-line replica of a printed Mushaf.
 
 ### Versioned canonical dataset
 
@@ -298,10 +302,10 @@ Home
   -> Expert review (authorized role only)
 ```
 
-The reader renders canonical text and layout positions. Hidden words use the
-same geometry as revealed words so the page does not reflow. RTL, font,
-diacritic shaping, and screen-reader labels need device testing with the chosen
-Mushaf font. The current Android prototype requests microphone permission
+The reader renders canonical text within the selected page boundaries. Hidden
+words in Guided Recitation use stable geometry so the passage does not reflow.
+RTL, font, diacritic shaping, and screen-reader labels need device testing with
+the chosen font. The current Android prototype requests microphone permission
 only after an explicit user action, keeps temporary WAV takes in app cache,
 and does not send audio to a provider. See
 [Step 5 audio capture and playback](./step-5-audio-capture-playback.md).
@@ -385,14 +389,20 @@ Tajweed correctness.
 12. **Real recitation and Mushaf experience:** Guided Recitation defaults to
     local recording and Quran ASR Small batch analysis; simulation is debug
     only. This does not yet provide live or calibrated word-level progression,
-    a licensed Quran font, or complete Mushaf page data. See
+    or Tajweed assessment. See
     [Step 12](step-12-real-recitation-and-mushaf-experience.md).
-13. **Backend persistence:** authentication, sessions, reports, progress, and
+13. **Complete Mushaf reading and recording integration:** all 114 Surahs,
+    6,236 ayahs, 30 Juz, and 604 page boundaries are bundled with source
+    notices; page, Surah, and Juz navigation opens ayah-scoped local recording.
+    Exact printed line geometry is not included, and Ayman Suwayd audio remains
+    blocked pending documented rights. See
+    [the complete Mushaf report](complete-mushaf-and-audio-experience.md).
+14. **Backend persistence:** authentication, sessions, reports, progress, and
    consent-controlled storage, if required by the product.
-14. **Expansion and production readiness:** additional surahs and Tajweed
+15. **Expansion and production readiness:** Tajweed
    categories only after expert validation, rights clearance, security/privacy
    review, accessibility work, device testing, monitoring, and store compliance.
-15. **Permissioned assessment integration:** only after written candidate and
+16. **Permissioned assessment integration:** only after written candidate and
    data rights, teacher-reviewed annotations, held-out results, and a separate
    false-positive review. Recognition must not control progression until this
    evidence and a new product-safety review support it.
@@ -427,10 +437,11 @@ automatically reveal words or advance the session. See
 
 ## 12. Immediate acceptance checklist
 
-The first implementation is ready for expert review when it can:
+The initial recitation prototype is ready for expert review when it can:
 
 - reject invalid surah/ayah ranges;
-- display only the selected Al-Fatiha passage in stable Mushaf geometry;
+- load all 114 Surahs and navigate the official 604-page boundaries;
+- keep the complete Tanzil text and its provenance immutable;
 - initially hide all words;
 - reveal canonical words from simulator events;
 - highlight a mismatch without advancing;

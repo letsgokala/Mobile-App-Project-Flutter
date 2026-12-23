@@ -4,11 +4,13 @@ This checklist is a release gate, not legal advice.
 
 ## Quran text and layout
 
-- [ ] Identify the exact Uthmani text edition and release.
-- [ ] Preserve the source text verbatim and retain its checksum.
-- [ ] Obtain rights for the chosen Mushaf font and page geometry.
-- [ ] Confirm whether cached offline copies and commercial distribution are
-      permitted.
+- [x] Identify the exact Uthmani text edition and release (Tanzil Uthmani 1.1).
+- [x] Preserve the source text verbatim and retain source/catalog checksums.
+- [x] Bundle the Amiri Quran font under SIL OFL 1.1 with its license.
+- [x] Use Tanzil CC BY metadata for page/Juz boundaries; no proprietary page
+      images or line geometry are bundled.
+- [x] Confirm offline app use and attribution terms for the bundled Tanzil
+      text and metadata.
 - [ ] Obtain written approval from a qualified Quran reviewer for the imported
       text and display mapping.
 

@@ -49,6 +49,10 @@ Completed milestones:
   simulation from release builds. Model inference on a learner recording and
   physical-device behavior remain unverified; no MueenApp accuracy claim is
   available.
+- The complete offline Quran reader now includes all 114 Surahs, 6,236 ayahs,
+  30 Juz, and 604 Tanzil Madinah page boundaries. Each ayah opens the existing
+  local recording workflow. Dr. Ayman Suwayd's hosted audio is not bundled or
+  streamed until its in-app usage rights are documented.
 
 See [Step 1 foundation](docs/step-1-foundation.md),
 [Step 2 mobile foundation](docs/step-2-mobile-foundation.md),
@@ -62,6 +66,7 @@ See [Step 1 foundation](docs/step-1-foundation.md),
 [Step 10 recognition evaluation](docs/step-10-recognition-evaluation.md),
 [Step 11 Quran-specific recognition engine](docs/step-11-quran-specific-recognition-engine.md),
 [Step 12 real recitation and Mushaf experience](docs/step-12-real-recitation-and-mushaf-experience.md),
+[complete Mushaf and audio experience](docs/complete-mushaf-and-audio-experience.md),
 and [technical foundation](docs/technical-foundation.md).
 
 ## Verification
@@ -72,9 +77,10 @@ From the repository root:
 python3 scripts/validate_foundation.py
 ```
 
-The command validates the fixture shape, seven Al-Fatiha ayahs, source
-metadata, and the Prisma schema file. The experimental Step 9 transcript
-prototype is not accuracy-validated and does not provide Tajweed assessment.
+The command validates the Al-Fatiha fixture, full Quran catalog counts and
+boundaries, Tanzil checksums/attribution, and the Prisma schema file. The
+experimental transcript prototypes are not accuracy-validated and do not
+provide Tajweed assessment.
 
 For mobile verification and platform limitations, see
 [Step 5 audio capture and playback](docs/step-5-audio-capture-playback.md).

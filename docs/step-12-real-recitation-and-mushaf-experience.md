@@ -7,6 +7,11 @@ available local speech-recognition workflow explicit. It does not claim
 live/incremental recognition, reliable word-level feedback, a complete Mushaf,
 or Tajweed assessment.
 
+The reading-data limitation documented here was addressed in the later
+[complete Mushaf reader milestone](complete-mushaf-and-audio-experience.md).
+Step 12 remains the recognition/recording milestone; its device and accuracy
+limitations still apply.
+
 ## Why the app appeared simulated
 
 The Guided Recitation screen initialized in `simulated` mode. Its first visible
@@ -68,14 +73,10 @@ The attached screenshot was used only as a visual reference for a calm,
 page-like RTL reading surface and verse-end markers. MueenApp does not use
 Tarteel branding, screenshots, or proprietary assets.
 
-The current source remains the verified Al-Fatiha fixture. It supplies
-canonical Arabic words and ayah boundaries for this passage, but there is no
-complete Quran dataset, standard 604-page mapping, line geometry, or
-redistribution-cleared Uthmani Mushaf font in the app. The current responsive
-passage surface is not a page-faithful replica of a printed Mushaf. Do not
-invent missing ayahs/page mappings or ship an unreviewed font; expansion needs
-a verified source, recorded license/attribution, glyph/layout validation, and
-text-integrity tests.
+At the time of this step, only the verified Al-Fatiha fixture was included.
+The later reader milestone added the full Tanzil Uthmani catalog, verified 604
+page boundaries, and the SIL OFL-licensed Amiri Quran font. The resulting
+surface remains reflowable: exact printed line geometry is not bundled.
 
 ## Verification performed
 
@@ -106,7 +107,8 @@ learner recording. Fake-provider tests are not model-inference evidence.
 4. If word progression is to consume ASR, add a validated evidence policy with
    calibrated word alignment/confidence and abstention. Do not treat lexical
    transcript matches as pronunciation or Tajweed judgments.
-5. Select and license a Quran font and complete Quran/page-layout source before
-   implementing standard Mushaf pages.
+5. Test the complete catalog and font shaping on physical devices; obtain
+   separate permission if exact King Fahd page images or line geometry are
+   required.
 6. Keep TajweedFormer and all Tajweed scores out of production until licensing,
    privacy, calibration, and teacher-reviewed validation are resolved.

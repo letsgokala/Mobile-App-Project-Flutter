@@ -15,7 +15,59 @@ sources:
     retrievedAt: "2026-11-24"
     artifact: data/fixtures/quran/al-fatiha.json
     sha256: ea9b3a9f455df1394b51ccb9ac2ec1e4a213bd4da8faca21b7ffe24c76f7f032
-    status: pending-independent-review
+    status: verified-against-complete-tanzil-catalog
+
+  - id: tanzil-complete-mushaf-catalog
+    name: Tanzil Uthmani Quran text and Quran metadata
+    edition: "Uthmani 1.1; metadata 1.0"
+    textSourceUrl: https://tanzil.net/download/
+    textDownloadUrl: https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&marks=true&sajdah=true&tatweel=true&agree=true
+    textSha256: 6933e133dd56db778c801bf738848454e43648105a151e8d84d86a7cae39ec5f
+    metadataSourceUrl: https://tanzil.net/docs/quran_metadata
+    metadataDownloadUrl: https://tanzil.net/res/text/metadata/quran-data.xml
+    metadataSha256: 8867c1d88191472adec9db694b3cd9f135b1a2ef580574d32cf888dcb22c5c7a
+    license: Creative Commons Attribution 3.0
+    metadataCopyright: "(C) 2008-2009 Tanzil.info"
+    usageRequirements:
+      - preserve every canonical ayah text string verbatim
+      - include the full Tanzil text copyright and license notice
+      - attribute Tanzil and link to https://tanzil.net/
+      - retain source checksums and verify the 114/6,236/30/604 counts
+    retrievedAt: "2026-12-22"
+    artifact: apps/mobile/assets/quran/mushaf-catalog.json
+    sha256: 48ba6374bde1f348b943aa028491a5857243d6cff5d24e8d331bee36625ae80a
+    status: verified-source-counts-boundaries-and-al-fatiha-parity
+
+  - id: amiri-quran-font
+    name: Amiri Quran
+    sourceUrl: https://github.com/google/fonts/tree/main/ofl/amiriquran
+    license: SIL Open Font License 1.1
+    copyright: "Copyright 2010-2022 The Amiri Quran Project Authors"
+    artifacts:
+      - file: apps/mobile/assets/fonts/AmiriQuran-Regular.ttf
+        sha256: e2a47644762d16bdfb6d33e0d8db8c6ff30beae84150ef5a705316bbd829455c
+      - file: apps/mobile/assets/fonts/OFL.txt
+    usageRequirements:
+      - retain the original font license with bundled font files
+      - do not sell the font by itself
+      - do not claim exact King Fahd page line geometry
+    retrievedAt: "2026-12-22"
+    status: bundled-unmodified-under-ofl
+
+  - id: ayman-suwaid-mp3quran-audio
+    name: Ayman Rushdi Swaid recitation metadata and audio
+    sourceUrl: https://docs.mp3quran.net/index.html
+    apiBaseUrl: https://api.mp3quran.net/v4
+    recitation: ayman-rushdi-swaid/r1
+    coverage: "114 surahs; ayah timing metadata available"
+    audioRights: not-confirmed
+    observedAudioCopyrightMetadata: "www.islamway.net@2020"
+    retrievedAt: "2026-12-22"
+    usageRequirements:
+      - do not bundle, cache, or stream the recordings in-app without documented permission
+      - do not imply that a public API grants rights to its linked audio
+      - confirm the relevant recording's rights holder and permitted app use
+    status: blocked-pending-written-authorization
 
   - id: king-fahd-madinah-mushaf
     name: King Fahd Glorious Quran Printing Complex digital Mushaf resources
